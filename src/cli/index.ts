@@ -1,3 +1,6 @@
+// OpenSpec CLIのメイン実装
+// commanderを使用してCLIコマンドを定義し、各コマンドの実行を制御する
+
 import { Command } from 'commander';
 import { createRequire } from 'module';
 import ora from 'ora';
@@ -14,19 +17,22 @@ import { ChangeCommand } from '../commands/change.js';
 import { ValidateCommand } from '../commands/validate.js';
 import { ShowCommand } from '../commands/show.js';
 
+// Commanderでプログラムのインスタンスを作成
 const program = new Command();
 const require = createRequire(import.meta.url);
 const { version } = require('../../package.json');
 
+// CLIプログラムの基本設定
 program
   .name('openspec')
   .description('AI-native system for spec-driven development')
   .version(version);
 
-// Global options
+// グローバルオプションの定義
 program.option('--no-color', 'Disable color output');
 
-// Apply global flags before any command runs
+// すべてのコマンド実行前に実行されるフック
+// グローバルフラグを適用する（例：--no-colorでカラー出力を無効化）
 program.hook('preAction', (thisCommand) => {
   const opts = thisCommand.opts();
   if (opts.noColor) {
@@ -34,16 +40,24 @@ program.hook('preAction', (thisCommand) => {
   }
 });
 
+// 利用可能なAIツールのIDリストを生成
 const availableToolIds = AI_TOOLS.filter((tool) => tool.available).map((tool) => tool.value);
 const toolsOptionDescription = `Configure AI tools non-interactively. Use "all", "none", or a comma-separated list of: ${availableToolIds.join(', ')}`;
 
+// ========================================
+// initコマンド: OpenSpecをプロジェクトに初期化
+// ========================================
+// 実行内容:
+// - openspec/ディレクトリ構造を作成
+// - 選択したAIツールの設定ファイル・スラッシュコマンドを生成
+// - project.md, AGENTS.mdなどのテンプレートファイルを配置
 program
   .command('init [path]')
   .description('Initialize OpenSpec in your project')
   .option('--tools <tools>', toolsOptionDescription)
   .action(async (targetPath = '.', options?: { tools?: string }) => {
     try {
-      // Validate that the path is a valid directory
+      // 指定されたパスが有効なディレクトリかを検証
       const resolvedPath = path.resolve(targetPath);
       
       try {
@@ -73,6 +87,12 @@ program
     }
   });
 
+// ========================================
+// updateコマンド: OpenSpec設定ファイルを更新
+// ========================================
+// 実行内容:
+// - AGENTS.mdやスラッシュコマンドファイルを最新版に更新
+// - 新しいバージョンのOpenSpecにアップグレード後に実行
 program
   .command('update [path]')
   .description('Update OpenSpec instruction files')
@@ -88,6 +108,13 @@ program
     }
   });
 
+// ========================================
+// listコマンド: 変更提案またはスペックの一覧を表示
+// ========================================
+// 実行内容:
+// - デフォルト: openspec/changes/内のアクティブな変更を一覧表示
+// - --specsオプション: openspec/specs/内のスペックを一覧表示
+// - タスクの進捗状況も合わせて表示
 program
   .command('list')
   .description('List items (changes by default). Use --specs to list specs.')
@@ -105,6 +132,11 @@ program
     }
   });
 
+// ========================================
+// viewコマンド: スペックと変更の対話的ダッシュボードを表示
+// ========================================
+// 実行内容:
+// - スペックと変更提案を視覚的に閲覧できるダッシュボードを起動
 program
   .command('view')
   .description('Display an interactive dashboard of specs and changes')
@@ -181,6 +213,18 @@ changeCmd
     }
   });
 
+// ========================================
+// archiveコマンド: 完了した変更をアーカイブしてスペックを更新
+// ========================================
+// 実行内容:
+// 1. 変更のバリデーション（スキップ可能だが非推奨）
+// 2. タスクの完了状況を確認
+// 3. 変更内のデルタスペックをメインスペックにマージ
+//    - ADDED: 新しい要件を追加
+//    - MODIFIED: 既存の要件を更新
+//    - REMOVED: 要件を削除
+//    - RENAMED: 要件名を変更
+// 4. 変更をopenspec/changes/archive/に移動
 program
   .command('archive [change-name]')
   .description('Archive a completed change and update main specs')
@@ -200,7 +244,13 @@ program
 
 registerSpecCommand(program);
 
-// Top-level validate command
+// ========================================
+// validateコマンド: 変更とスペックのバリデーション
+// ========================================
+// 実行内容:
+// - スペックや変更提案のフォーマットと内容を検証
+// - 要件（Requirement）とシナリオの構造をチェック
+// - デルタフォーマット（ADDED/MODIFIED/REMOVED/RENAMED）の妥当性を検証
 program
   .command('validate [item-name]')
   .description('Validate changes and specs')
@@ -223,7 +273,13 @@ program
     }
   });
 
-// Top-level show command
+// ========================================
+// showコマンド: 変更またはスペックの詳細を表示
+// ========================================
+// 実行内容:
+// - 変更提案の内容（proposal.md, tasks.md, デルタスペック）を表示
+// - スペックの要件とシナリオを表示
+// - マークダウンまたはJSON形式で出力
 program
   .command('show [item-name]')
   .description('Show a change or spec')
@@ -250,4 +306,5 @@ program
     }
   });
 
+// コマンドライン引数をパースして対応するコマンドを実行
 program.parse();

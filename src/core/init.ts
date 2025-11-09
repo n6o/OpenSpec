@@ -1,3 +1,13 @@
+// ========================================
+// OpenSpec 初期化コマンド実装
+// ========================================
+// このファイルはOpenSpecプロジェクトの初期化処理を実装する
+// 主な機能:
+// - ディレクトリ構造の作成 (openspec/specs, openspec/changes, openspec/changes/archive)
+// - AIツールの選択（対話的またはCLIオプション経由）
+// - 各AIツールの設定ファイルとスラッシュコマンドの生成
+// - プロジェクトテンプレートファイルの配置
+
 import path from 'path';
 import {
   createPrompt,
@@ -25,11 +35,13 @@ import {
 } from './config.js';
 import { PALETTE } from './styles/palette.js';
 
+// プログレススピナーのアニメーション設定
 const PROGRESS_SPINNER = {
   interval: 80,
   frames: ['░░░', '▒░░', '▒▒░', '▒▒▒', '▓▒▒', '▓▓▒', '▓▓▓', '▒▓▓', '░▒▓'],
 };
 
+// OpenSpecロゴのASCIIアート用文字マップ
 const LETTER_MAP: Record<string, string[]> = {
   O: [' ████ ', '██  ██', '██  ██', '██  ██', ' ████ '],
   P: ['█████ ', '██  ██', '█████ ', '██    ', '██    '],
@@ -373,6 +385,10 @@ type InitCommandOptions = {
   tools?: string;
 };
 
+// ========================================
+// InitCommand クラス
+// ========================================
+// OpenSpecの初期化処理を実行するメインクラス
 export class InitCommand {
   private readonly prompt: ToolSelectionPrompt;
   private readonly toolsArg?: string;
@@ -382,6 +398,18 @@ export class InitCommand {
     this.toolsArg = options.tools;
   }
 
+  // ========================================
+  // メインの初期化実行メソッド
+  // ========================================
+  // 処理フロー:
+  // 1. プロジェクトパスのバリデーション
+  // 2. 既存のOpenSpec設定の検出（拡張モード判定）
+  // 3. バナー表示
+  // 4. AIツールの選択（対話的または非対話的）
+  // 5. ディレクトリ構造の作成
+  // 6. テンプレートファイルの生成
+  // 7. AIツールの設定
+  // 8. 成功メッセージの表示
   async execute(targetPath: string): Promise<void> {
     const projectPath = path.resolve(targetPath);
     const openspecDir = OPENSPEC_DIR_NAME;
