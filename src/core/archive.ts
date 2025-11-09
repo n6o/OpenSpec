@@ -1,3 +1,17 @@
+// ========================================
+// OpenSpec アーカイブコマンド実装
+// ========================================
+// このファイルは完了した変更をアーカイブする処理を実装する
+// 主な機能:
+// - 変更提案のバリデーション
+// - タスク完了状況の確認
+// - デルタスペックのメインスペックへのマージ
+//   - ADDED: 新しい要件を追加
+//   - MODIFIED: 既存の要件を更新
+//   - REMOVED: 要件を削除
+//   - RENAMED: 要件名を変更
+// - 変更フォルダをarchive/に移動
+
 import { promises as fs } from 'fs';
 import path from 'path';
 import { select, confirm } from '@inquirer/prompts';
@@ -12,13 +26,27 @@ import {
   type RequirementBlock,
 } from './parsers/requirement-blocks.js';
 
+// スペック更新情報のインターフェース
 interface SpecUpdate {
-  source: string;
-  target: string;
-  exists: boolean;
+  source: string;  // 変更内のデルタスペックファイルパス
+  target: string;  // メインスペックファイルパス
+  exists: boolean; // メインスペックが既に存在するか
 }
 
+// ========================================
+// ArchiveCommand クラス
+// ========================================
+// 完了した変更をアーカイブし、スペックを更新するメインクラス
 export class ArchiveCommand {
+  // ========================================
+  // メインのアーカイブ実行メソッド
+  // ========================================
+  // 処理フロー:
+  // 1. 変更の選択（引数で指定されていない場合は対話的に選択）
+  // 2. バリデーション（オプションでスキップ可能）
+  // 3. タスク完了状況の確認
+  // 4. デルタスペックの検出とメインスペックへのマージ
+  // 5. 変更フォルダのアーカイブディレクトリへの移動
   async execute(
     changeName?: string,
     options: { yes?: boolean; skipSpecs?: boolean; noValidate?: boolean; validate?: boolean } = {}
@@ -28,7 +56,7 @@ export class ArchiveCommand {
     const archiveDir = path.join(changesDir, 'archive');
     const mainSpecsDir = path.join(targetPath, 'openspec', 'specs');
 
-    // Check if changes directory exists
+    // changesディレクトリの存在確認
     try {
       await fs.access(changesDir);
     } catch {
@@ -345,11 +373,19 @@ export class ArchiveCommand {
     return updates;
   }
 
+  // ========================================
+  // デルタスペックを適用してスペックを再構築
+  // ========================================
+  // この関数は、デルタスペック（ADDED/MODIFIED/REMOVED/RENAMED）を解析し、
+  // 既存のスペックに適用して新しいスペック内容を生成する
+  //
+  // 適用順序: RENAMED → REMOVED → MODIFIED → ADDED
+  // この順序により、依存関係のある操作が正しく処理される
   private async buildUpdatedSpec(update: SpecUpdate, changeName: string): Promise<{ rebuilt: string; counts: { added: number; modified: number; removed: number; renamed: number } }> {
-    // Read change spec content (delta-format expected)
+    // デルタスペックファイルの内容を読み込む
     const changeContent = await fs.readFile(update.source, 'utf-8');
 
-    // Parse deltas from the change spec file
+    // デルタを解析（ADDED/MODIFIED/REMOVED/RENAMEDセクションを抽出）
     const plan = parseDeltaSpec(changeContent);
     const specName = path.basename(path.dirname(update.target));
 

@@ -1,25 +1,47 @@
+// ========================================
+// 要件ブロック解析モジュール
+// ========================================
+// このファイルはスペックファイルから要件（Requirements）セクションを抽出し、
+// 個々の要件ブロックに分解する機能を提供する
+//
+// 主な機能:
+// - 要件セクション（## Requirements）の抽出
+// - 要件ブロック（### Requirement: xxx）の解析
+// - デルタフォーマット（ADDED/MODIFIED/REMOVED/RENAMED）の解析
+
+// 要件ブロックのインターフェース
+// 例: ### Requirement: User Authentication
 export interface RequirementBlock {
-  headerLine: string; // e.g., '### Requirement: Something'
-  name: string; // e.g., 'Something'
-  raw: string; // full block including headerLine and following content
+  headerLine: string; // ヘッダー行（例: '### Requirement: Something'）
+  name: string;       // 要件名（例: 'Something'）
+  raw: string;        // ヘッダーと内容を含む完全なブロック
 }
 
+// 要件セクション全体の構造を表すインターフェース
 export interface RequirementsSectionParts {
-  before: string;
-  headerLine: string; // the '## Requirements' line
-  preamble: string; // content between headerLine and first requirement block
-  bodyBlocks: RequirementBlock[]; // parsed requirement blocks in order
-  after: string;
+  before: string;                // 要件セクション前の内容
+  headerLine: string;            // '## Requirements' 行
+  preamble: string;              // ヘッダーと最初の要件ブロックの間の内容
+  bodyBlocks: RequirementBlock[]; // 解析された要件ブロックのリスト（順序保持）
+  after: string;                 // 要件セクション後の内容
 }
 
+// 要件名の正規化（前後の空白を削除）
 export function normalizeRequirementName(name: string): string {
   return name.trim();
 }
 
+// 要件ヘッダーの正規表現パターン
 const REQUIREMENT_HEADER_REGEX = /^###\s*Requirement:\s*(.+)\s*$/;
 
 /**
- * Extracts the Requirements section from a spec file and parses requirement blocks.
+ * スペックファイルから要件セクションを抽出し、要件ブロックを解析する
+ *
+ * 処理フロー:
+ * 1. ## Requirements セクションを検索
+ * 2. セクションの終了位置を特定（次の ## レベルヘッダーまで）
+ * 3. セクション内の ### Requirement: ブロックを抽出
+ * 4. 各ブロックを RequirementBlock として解析
  */
 export function extractRequirementsSection(content: string): RequirementsSectionParts {
   const normalized = normalizeLineEndings(content);

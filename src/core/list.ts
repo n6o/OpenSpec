@@ -1,3 +1,11 @@
+// ========================================
+// OpenSpec リストコマンド実装
+// ========================================
+// このファイルは変更提案とスペックの一覧表示機能を実装する
+// 主な機能:
+// - アクティブな変更提案の一覧表示（タスク進捗状況付き）
+// - スペックの一覧表示（要件数付き）
+
 import { promises as fs } from 'fs';
 import path from 'path';
 import { getTaskProgressForChange, formatTaskStatus } from '../utils/task-progress.js';
@@ -5,18 +13,29 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { MarkdownParser } from './parsers/markdown-parser.js';
 
+// 変更情報のインターフェース
 interface ChangeInfo {
-  name: string;
-  completedTasks: number;
-  totalTasks: number;
+  name: string;           // 変更の名前
+  completedTasks: number; // 完了したタスク数
+  totalTasks: number;     // 総タスク数
 }
 
+// ========================================
+// ListCommand クラス
+// ========================================
+// 変更またはスペックの一覧を表示するメインクラス
 export class ListCommand {
+  // ========================================
+  // メインの一覧表示実行メソッド
+  // ========================================
+  // 処理フロー:
+  // - changesモード: openspec/changes/内のアクティブな変更を一覧表示
+  // - specsモード: openspec/specs/内のスペックを一覧表示
   async execute(targetPath: string = '.', mode: 'changes' | 'specs' = 'changes'): Promise<void> {
     if (mode === 'changes') {
       const changesDir = path.join(targetPath, 'openspec', 'changes');
-      
-      // Check if changes directory exists
+
+      // changesディレクトリの存在確認
       try {
         await fs.access(changesDir);
       } catch {

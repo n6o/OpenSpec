@@ -1,26 +1,53 @@
+// ========================================
+// Markdownパーサーモジュール
+// ========================================
+// このファイルはOpenSpecのマークダウンファイル（スペックと変更提案）を
+// 構造化データに変換する機能を提供する
+//
+// 主な機能:
+// - スペックファイル（spec.md）の解析
+// - 変更提案ファイル（proposal.md）の解析
+// - セクション階層の解析
+// - 要件とシナリオの抽出
+// - デルタ操作の解析
+
 import { Spec, Change, Requirement, Scenario, Delta, DeltaOperation } from '../schemas/index.js';
 
+// マークダウンセクションのインターフェース
 export interface Section {
-  level: number;
-  title: string;
-  content: string;
-  children: Section[];
+  level: number;    // ヘッダーレベル（# = 1, ## = 2, ### = 3, ...）
+  title: string;    // セクションタイトル
+  content: string;  // セクションの内容
+  children: Section[]; // 子セクション
 }
 
+// ========================================
+// MarkdownParser クラス
+// ========================================
+// マークダウンファイルを解析し、構造化データに変換するパーサー
 export class MarkdownParser {
-  private lines: string[];
-  private currentLine: number;
+  private lines: string[];      // ファイルの全行
+  private currentLine: number;  // 現在の処理行
 
   constructor(content: string) {
+    // 改行コードを正規化（CR/CRLF → LF）
     const normalized = MarkdownParser.normalizeContent(content);
     this.lines = normalized.split('\n');
     this.currentLine = 0;
   }
 
+  // 改行コードを統一する（CR/CRLF → LF）
   protected static normalizeContent(content: string): string {
     return content.replace(/\r\n?/g, '\n');
   }
 
+  /**
+   * スペックファイルを解析
+   *
+   * 必須セクション:
+   * - Purpose: スペックの目的
+   * - Requirements: 要件のリスト
+   */
   parseSpec(name: string): Spec {
     const sections = this.parseSections();
     const purpose = this.findSection(sections, 'Purpose')?.content || '';
